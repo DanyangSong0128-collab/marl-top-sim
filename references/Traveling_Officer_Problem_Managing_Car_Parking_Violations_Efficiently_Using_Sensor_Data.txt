@@ -1,0 +1,952 @@
+
+
+--- Page 1 ---
+
+802 IEEE INTERNET OF THINGS JOURNAL, VOL. 5, NO. 2, APRIL 2018
+Traveling Ofﬁcer Problem: Managing Car Parking
+Violations Efﬁciently Using Sensor Data
+Wei Shao , Flora D. Salim, Tao Gu, Ngoc-Thanh Dinh , and Jeffrey Chan
+Abstract—The on-street parking system is an indispensable
+part of civic projects, as it provides travelers and shoppers
+with parking spaces. With the recent in-ground sensors deployed
+throughout the Melbourne central business district (CBD), there
+is a signiﬁcant problem on how to use the sensor data to man-
+age parking violations and issue infringement notices efﬁciently
+in a short time-window. In this paper, we use a large real-
+world dataset with on-street parking sensor data from the local
+city council, and establish a formulation of the traveling ofﬁcer
+problem with a general probability-based model. We propose two
+solutions using a spatio-temporal probability model for park-
+ing ofﬁcers to maximize the number of infringing cars caught
+with limited time cost. Using real-world parking sensor data
+and Google Maps road network information, the experimen-
+tal results show that our proposed algorithms outperform the
+existing patrolling routes.
+Index Terms—Intelligent Transportation Systems (ITSs), park-
+ing sensor data, parking violation management, smart cities.
+I. I NTRODUCTION
+W
+ITH cities growing rapidly in population and trafﬁc
+volume, traditional parking management techniques
+face many challenges, such as inefﬁcient resource manage-
+ment, high human capital needs, and data noise. The Internet
+of Things (IoT) provides the capacity to deal with such
+challenges, as it can be designed to capture sensor data
+for monitoring areas of interest in smart cities. Recently,
+researchers have explored the potential use of the IoT in public
+transportation services and urban computing [ 1]. An increas-
+ing number of cities try to use an IoT-based framework in local
+transportation system management. Most existing works focus
+on ﬁnding car parking spaces for drivers; several models have
+been proposed to provide drivers with real-time information
+about available car parking bays nearby [2]. Only a few studies
+have been done to help authorities manage on-street parking
+more effectively and efﬁciently. Over the last few years, the
+Melbourne City Council has installed thousands of in-ground
+sensors in car parking bays located in the Melbourne central
+business district (CBD) [3]. These sensors can detect car park-
+ing events by recording the arrival time and departure time of
+Manuscript received September 10, 2017; accepted September 25, 2017.
+Date of publication October 3, 2017; date of current version April 10, 2018.
+(Corresponding author: Wei Shao.)
+W. Shao, F. D. Salim, T. Gu, and J. Chan are with the School of Science
+(Computer Science), RMIT University, Melbourne, VIC 3001, Australia
+(e-mail: wei.shao@rmit.edu.au).
+N.-T. Dinh is with the School of Electrical and Telecommunication
+Engineering, Soongsil University, Seoul 156-743, South Korea.
+Digital Object Identiﬁer 10.1109/JIOT.2017.2759218
+a car. The parking system can check whether a car has over-
+stayed the maximum permitted period within parking rules.
+These sensors will send a signal to the central station within
+ﬁve minutes of a car being in violation. Parking ofﬁcers will be
+dispatched to speciﬁc locations to issue parking infringement
+notices on cars in violation.
+Due to a lack of parking ofﬁcers, drivers are often able to
+escape infringement notices. Therefore, catching violators in
+time is a critical issue for Melbourne City Council, not only
+for the potential ﬁnancial beneﬁts, but also for ensuring public
+compliance with local laws, and reducing repeat offences.
+The current patrolling methodology works on a “ﬁrst-come
+ﬁrst-served” basis. The parking ofﬁcers will go to the next
+parking space with the earliest violation time. The existing
+system works well in a small area with fewer violations,
+though it is inefﬁcient in busy areas. This is because the
+existing system does not consider the temporal and spatial
+information of violations, or the probability of a car leaving
+after a violation, and before ofﬁcers have arrived.
+In this paper, we formulate car parking ﬁne collection as a
+traveling ofﬁcer problem (TOP), which aims to ﬁnd an opti-
+mized path to maximize the probability of catching cars in
+violation, with limited time cost. We take into account the
+walking speed and behavior of an ofﬁcer, and also use spatio-
+temporal and historical information (probability of violation
+period). Based on this model, we propose two solutions using
+observed spatio-temporal information. The ﬁrst solution is a
+greedy algorithm that employs probability estimation, and the
+second solution is a path-ﬁnding algorithm based on ant colony
+optimization (ACO) [ 4]. The results show that the ACO-
+based algorithm performs more stably than both the existing
+approach, and the greedy algorithm. Both algorithms utilize
+Google Maps road network information, and an observed dis-
+tribution of parking violations. We also build a system to
+simulate the real case, and conduct extensive experiments
+using real-world parking data provided by the Melbourne City
+Council [ 5]. The results show that both algorithms perform
+much better than the current approach.
+Fig. 1 illustrates a simple example of our problem and
+results from different algorithms. There are four car parking
+slots (P1 to P4) in violation around the CBD. The patrolling
+ofﬁcer needs to go through these four parking slots to give
+infringement notices to each car in violation. The information
+center sends the events sequentially as P1, P2, P3, P4. The ﬁrst
+diagram of Fig. 1 shows the ofﬁcer’s path under the current
+methodology, denoted by the blue line. The length of the com-
+plete trajectory is 1 km, as measured by Google Maps. Using
+2327-4662 c⃝ 2017 IEEE. Personal use is permitted, but republication/redistribution requires IEEE permission.
+See http://www.ieee.org/publications_standards/publications/rights/index.html for more information.
+Authorized licensed use limited to: Ocean University of China. Downloaded on September 27,2025 at 14:44:19 UTC from IEEE Xplore.  Restrictions apply. 
+
+--- Page 2 ---
+
+SHAO et al.: TOP: MANAGING CAR PARKING VIOLATIONS EFFICIENTLY USING SENSOR DATA 803
+Fig. 1. Ofﬁcer patrolling routes through three different algorithms. The
+ofﬁcer patrols from the initial position to each parking slot by three lines.
+Blue line: existing patrolling regime; green line: greedy algorithm; red line:
+ACO algorithm.
+the greedy algorithm with a car-leaving probability estima-
+tion, the patrolling ofﬁcer tends to look for car parking plots
+with the highest probability of the car not leaving. The green
+line (around 928 m) denotes the walking path determined by
+the greedy algorithm, shown in the second diagram of Fig. 1.
+The ACO-based algorithm (red line) leads to the shortest path,
+with a length of 750 m. It takes advantage of leaving probabil-
+ity estimation and integrates with the concept of pheromone
+in the ACO algorithm. The example shows that the proposed
+methods perform better than the existing regime.
+In summary, this paper makes the following contributions.
+1) We deﬁne a new problem called the TOP: a touring
+problem faced by ofﬁcers who need to monitor parking
+spaces within a given time constraint.
+2) We propose two algorithms by taking advantage of
+spatio-temporal information and probability estimation,
+to issue infringement notices more efﬁciently by maxi-
+mizing the number of violators caught within a limited
+traveling cost.
+3) We build a system to evaluate our model and both
+algorithms: we conduct extensive experiments using a
+large public dataset that has been published online by
+Melbourne City Council, which has been published
+online. The results show both algorithms outperform the
+baseline.
+This paper is organized as follows. Section II discusses
+related work; Section III presents an overview of on-street
+car parking in the city; Section IV formally deﬁnes the
+TOP; Section V gives the details of the two algorithms we
+propose; Section VI presents the experiments and comparison
+studies; Section VII assesses limitations and identiﬁes future
+work; Section VIII concludes this paper.
+II. R
+ELATED WORK
+Orienteering problems, such as the traveling salesman
+problem (TSP) [ 6], [7] and its variants [ 8] are popular in the
+optimization area. The traveling thief problem (TTP) is an
+optimization problem which combines two classic problems:
+one is the TSP, the other is the multiple knapsack problem [10].
+It gives more constraints to TSP, which makes it more appli-
+cable in real world. TOP is a problem are based on both TSP
+and TTP [ 9]. This general model is also useful for introduc-
+ing different types of interdependencies in a more strategic
+way rather than simply putting different problems together to
+generate new benchmarks.
+Spatio-temporal-based problems have also become popu-
+lar recently. Using temporal features as the constraint of an
+optimization problem is a new trend in the transportation
+area [11], [12]. Spatio-temporal data is one type of data with
+spatial and temporal features which usually generated from
+sensors and ubiquitous devices. It is different from tradition
+methodology which is used to solve spatial information-based
+orienteering problems. It can be more complex when the
+time constraint is dynamic. Dynamic time features need more
+elaborate methods [ 13].
+III. O
+VERVIEW OF ON-STREET PARKING IN CITY
+A. Background and Motivation
+The Melbourne Transportation Council set up in-ground
+sensor systems around CBD areas. For each car parking area,
+the sensor can detect parking space availability, and check its
+violation state with parking rules. The sensors report park-
+ing events to information center periodically, and the system
+would send the message to the patrolling parking ofﬁcer who
+supervises this area when the nearby parking cars are in viola-
+tion state. Then the patrolling parking ofﬁcer will go to check
+the cars in violation, and dispatched to issue an infringement
+notice.
+B. Parking Sensor Data
+The parking events data recently has been published online,
+which attracts researchers to study and analyze [ 5]. The park-
+ing events data were recorded from October 1, 2011, to
+September 30, 2012 (12 months). A total number of 12 208 178
+records were logged. Each record comprises the information
+of a parking event including area name, street name, street
+segment, and some other parking information. It also provides
+the spatial information, such as the latitude and longitude of
+the parking spaces. The entire CBD is divided into 23 areas
+by the city council, and each area is monitored by one ofﬁcer.
+Fig. 2 reveals the distribution of parking violations within
+one month. More violations happened in the darker color areas
+for that month. The sensors on those streets recorded over 500
+Authorized licensed use limited to: Ocean University of China. Downloaded on September 27,2025 at 14:44:19 UTC from IEEE Xplore.  Restrictions apply. 
+
+--- Page 3 ---
+
+804 IEEE INTERNET OF THINGS JOURNAL, VOL. 5, NO. 2, APRIL 2018
+Fig. 2. Monthly parking violation map.
+Fig. 3. Parking regions in the CBD area.
+parking violations within a month while other street segments
+(e.g., the street segment on Flinders Street from Williams
+Street to King Street) recorded much less parking violations.
+Fig. 3 shows the distribution of cars in violation is unbalanced.
+Most violation events are located in some speciﬁc positions.
+The local transportation council arranges parking ofﬁcers
+to take responsibility for each region separately. As shown in
+Fig. 3. We denote parking spaces in each region with different
+colors.
+In real-life scenarios, ofﬁcers can only move along the roads
+and cannot cross blocks; therefore, road network information
+must be taken into account when modeling ofﬁcer movements.
+C. Distribution of Violation Period
+Fig. 4 shows the distribution of violations with the length
+of time in violation. The horizontal axis denotes the length of
+time from the beginning of the violation to the car leaving,
+and the vertical axis shows the total violation numbers within
+a month. Fig. 4 shows that there are only a small part of cars
+in violation beyond 100 min, and most violations between 5
+and 60 min. This is the key observation that we take into
+account in our spatio-temporal-based optimization approach.
+Using such observations we build a probabilistic model that
+can estimate the likelihood of a car in violation leaving which
+Fig. 4. Numbers of violation with total violation time.
+allows us to optimize the strategy that ofﬁcers use to catch
+cars in violation.
+IV . T
+RA VELING OFFICER PROBLEM
+We describe the TOP as follows. We have a set of park-
+ing spaces in a region, and there are M parking ofﬁcers. We
+present each parking space as a node. Parking nodes with cars
+can be divided into two classes: in violation or in the legal
+state. Each parking ofﬁcer takes responsibility for one area.
+Each ofﬁcer starts at a random ﬁxed point in the area and
+collects ﬁnes from parking nodes in a violation state. In this
+paper, we assume they collect ﬁnes with a reasonable walking
+speed during working hours. They can also take bicycles or
+other vehicles. The violation state of cars in the graph can be
+changed with the time. Our objective is to ﬁnd a path that
+maximizes infringing cars caught on this route with limited
+traveling cost. The cost metric is deﬁned in terms of working
+hours or distance.
+A. Prime Model Formulation
+We deﬁne the map of car parking bays as a weighted com-
+pleted directed graph G = (V,E), where V is the set of n
+nodes (vertices) and E is the set of edges. Let C = (c
+ij) be
+the cost matrix associated with E. The cost in the traveling
+problem can be the traveling time. Another matrix associated
+with V is B(vi) = B(fvi (ti)), which deﬁnes the number of cars
+in violation collected from node i at time t.
+The state of car park bays can be deﬁned as a binary
+variable in
+vi =
+{ 1, the node i is in violation state
+0, otherwise. (1)
+The state of vi varies with time, which is deﬁned as fvi (t).
+The solution of the problem is deﬁned as a set of edges S =
+{xij}, where xij is a binary variable as follows:
+xij =
+{ 1, the path goes from node i to node j
+0, otherwise. (2)
+There also exists a subset of V, denoted as Vs. Vs is a set of
+nodes located on path S. We assume there are m nodes in Vs.
+We formulate our model using an assignment-based linear
+programming model. We aim to seek the best solution S with
+Authorized licensed use limited to: Ocean University of China. Downloaded on September 27,2025 at 14:44:19 UTC from IEEE Xplore.  Restrictions apply. 
+
+--- Page 4 ---
+
+SHAO et al.: TOP: MANAGING CAR PARKING VIOLATIONS EFFICIENTLY USING SENSOR DATA 805
+constraints. The general model is given as follows:
+Max
+m∑
+i=1
+B(vi) = B(fvi (ti))
+s.t. (3)
+∑
+xij∈S
+C(xij) ≤ T (4)
+xij ∈ S (5)
+ti =
+i+1∑
+j=1
+C(ej,j+1) (6)
+where T is the maximum travel cost for the solution. In this
+case, it is the maximum working hours of parking ofﬁcers in
+a day, t
+i represents the time that an ofﬁcer arrives at node i,
+and B(vi) represents how many infringement notices ofﬁcers
+issued on node i.
+B. Dynamic Temporal Probability Model
+As mentioned in Section III, there is a distribution of viola-
+tion period associated with each area. We denote it as Parea(t).
+Here, we have
+t = tdep − tvio (7)
+where tdep denotes the time when a car leaves the parking bay,
+and tvio denotes the beginning time of the cars in violation.
+The car leaving event is a spatio-temporal-based event, and
+it is dynamic and uncertain. Therefore, the model should be a
+time-based probabilistic model. We generalize ( 7)a sf o l l o w s :
+Parea(t) = P
+(
+tdep − tvio
+)
+≈ P(F(tvio,λ )) (8)
+where (tdep −tvio) ∼ F(tvio,λ ).T h eF(tvio,λ )is an exponential
+distribution as we observed in Fig. 4.I n( 3), fvi (ti) varies with
+the Parea(t). When t = ti, Parea is the probability that a car in
+violation is still in the parking slot at time ti.
+The probability of violation period in each area is essential
+to our model. We can estimate the violation period of each
+parking bay with such model. For example, once a signal sent
+from a parking bay, our model estimates the probability of car
+leaving before the ofﬁcer gets there. If the probability is high
+(i.e., close to 100%), the ofﬁcer may choose to go other nodes
+marked in violation because the car may have left when the
+ofﬁcer arrives.
+The dynamic temporal probability model is likely to be
+applied to other cities because the probability density dis-
+tribution model matches our assumption: the probability that
+drivers in violation leave a parking slot is decreased expo-
+nentially with time. Most drivers know they are likely to
+be captured if they stay in violation for a longer time:
+therefore, they would prefer to leave within a short time,
+and only a minority of drivers will stay in violation for a
+long time.
+C. Challenges
+1) Model of the Computational Complexity: Given a graph
+G, an upper bound m, and a possible solution in the form of a
+cascade path, it is possible to verify or reject that solution with
+Algorithm 1 Existing Patrolling Regime
+Input: a given graph G = (V,E)
+a solution S ← NULL
+a queue Q
+as e t /Omega1of constraints among the variables
+Output: a solution S
+1: while Cost(S)< T do
+2: if Qi sE m p t ythen
+3: add a NULL to S
+4: else
+5: add dequeue(vi)t o S
+6: end if
+7: updateQ()
+8: end while
+n additions and a single numerical comparison. This can be
+accomplished in polynomial time. Because a potential solution
+can be veriﬁed or rejected in polynomial time, the TOP is an
+NP-problem [14].
+As we have proved that the TOP is an NP-problem, it is
+extremely difﬁcult to use a polynomial computational com-
+plexity algorithm to solve it. Therefore, intelligent search
+strategies are needed to solve this problem [ 15].
+2) Unexpected States: The state of each node varies with
+time. In the real world, these changes may be unknown to ofﬁ-
+cers, and difﬁcult to predict. Additionally, the patten is slightly
+different for each area.
+V. P
+ATH FINDING ALGORITHM
+In this section, we present the existing patrolling regime
+which is currently in operation by ofﬁcers. We propose two
+solutions: 1) a greedy-based algorithm with dynamic temporal
+probability model and 2) an ACO framework.
+A. Existing Patrolling Regime
+This paper is supported by Melbourne City Council and we
+have had discussions on the existing patrolling approach. The
+existing approach employs a sequential notiﬁcation of viola-
+tions, as described by the domain expert; therefore, we use it
+as the baseline method. The existing patrolling regime is sim-
+ple and straightforward. When a parking violation is detected,
+sensor signals are sent to the central system, and an in-charge
+ofﬁcer is dispatched [ 16].
+Algorithm 1 captures the regime of existing patrolling
+method. It works as follows: once a violation occurs, the
+system will push the event to the in-charge ofﬁcer’s mission
+queue. The ofﬁcer always processes the tail event in the queue.
+Once an event has been processed, it will be removed from
+the queue. The ofﬁcer can have a break or rest when the queue
+is empty.
+For the existing approach, we have the following deﬁnitions.
+Q is a queue to store the violation events by time.
+Q has some functions associated with the following.
+1) updateQ(v
+i): Insert or remove one or more vi at the tail
+of the queue.
+Authorized licensed use limited to: Ocean University of China. Downloaded on September 27,2025 at 14:44:19 UTC from IEEE Xplore.  Restrictions apply. 
+
+--- Page 5 ---
+
+806 IEEE INTERNET OF THINGS JOURNAL, VOL. 5, NO. 2, APRIL 2018
+Algorithm 2 Greedy Algorithm With Probability Estimation
+Input: a given graph G = (V,E)
+a solution S =∅
+a set of potential next nodes V
+as e t /Omega1of constraints among the variables
+Output: a solution S
+1: while Cost(S)< T do
+2: if Vi sE m p t ythen
+3: add a NULL to S
+4: else
+5: calProbability (V)
+6: add vi with highest probability to S
+7: end if
+8: updateV()
+9: end while
+2) dequeue(vi): Remove the node from the head of the
+queue and return the node.
+3) QisEmpty(): Check whether Q is empty or not.
+This framework is formally described in Algorithm 1.
+To explain further, adding a NULL to S means that if there
+are no cars in violation for time t, the ofﬁcers will wait until
+the next event.
+B. Greedy Algorithm With Probability Estimation
+The existing patrolling regime is inefﬁcient. In this section,
+we apply a greedy-based algorithm with a proposed proba-
+bility model. The greedy algorithm follows the heuristic of
+making the locally optimal choice at each stage [ 17], with the
+hope that it will end up with a globally optimal answer. The
+greedy algorithm is one of the best solutions to solving NP-
+hard problems [18]. The general idea is simple. The patrolling
+ofﬁcer chooses the parking space with the highest probability
+of collecting ﬁne as their next destination.
+To make the question more precise, we extract some
+operations below.
+calProbability (V): Calculate the probability for each poten-
+tial node v
+i ∈ V. The probability of Vi guides parking ofﬁcers
+to the next node because it suggests whether the car in vio-
+lation can be caught or not. Here, we use ( 8)t oe s t i m a t et h e
+probability.
+updateV(C(S)): Update the potential nodes which connects
+to the current one. V consists of potential points. S is the
+existing solution that needs to be updated. For each iteration,
+the state of each node in the graph should be updated with the
+latest information from the control center. All information is
+collected by in-ground sensors.
+The complete algorithm is described in Algorithm 2.
+C. Ant Colony Optimization With Probability
+Estimation
+1) Background and Motivation: ACO is a highly compati-
+ble, probabilistic swarm intelligence method which is usually
+used to address meta-heuristic optimizations [ 19], [20]. ACO
+can employ heuristic knowledge to ﬁnd an optimal solution in
+the search space.
+We chose ACO to solve the TOP for the following reasons.
+1) ACO is a swarm intelligence searching algorithm which
+is mainly used to address NP-hard graph optimization
+problems, such as TSP [ 21].
+2) The probability model of the problem matches the meta-
+heuristic in the ACO framework.
+3) ACO performs well in the global optimization which is
+suitable for our purpose—to collect as many ﬁnes as
+possible.
+4) ACO is a widely accepted optimization algorithm to
+solve the TSP. TOP is a variant of TSP [ 22].
+2) ACO-Based Algorithm: There are two key factors of an
+ACO algorithm: pheromone and heuristic knowledge, and we
+deﬁne them as τ and η, respectively.
+The complete algorithm works as follows. At each iteration,
+n
+a ants construct a solution in the current search space-
+based on previous knowledge (probability model) and a given
+pheromone model. Then, before the next iteration starts, the
+pheromone is updated. Finally, we ﬁnd the best solution and
+give the next node on this path. Once the search space is
+changed (i.e., a new violation occurs or is eliminated, we
+restart the algorithm to ﬁnd the new path. The algorithm is
+explained in more details below.
+IniPheromoneModel(): At the beginning of each step, the
+pheromone values are all initialized to a constant value c > 0.
+MoveToNextNode(): The ant walks to the next node depend-
+ing on heuristic knowledge and pheromone distribution. The
+probability for the choice should be proportional to [ τ(x
+ij)]α •
+[η(xij)]β, where η is a probability that a car leaves its parking
+bay. The values of parameters α and β determine the rela-
+tive importance of pheromone, and the car leaving probability
+model. Therefore, in this case, the probabilities for choosing
+the next node (i.e., transition probabilities) [ 21] are deﬁned as
+follows:
+P
+(
+x
+ij|sp)
+=
+[
+τ(xij)
+]α ·
+[
+η(xij)β]
+∑
+xkl∈E [τ(xkl)]α ·
+[
+η(xkl)β]
+=
+[
+τ(xij)
+]α ·
+[
+P(vj)β]
+∑
+xkl∈E,vp∈V [τ(xkl)]α ·
+[
+P(vp)β]
+=
+[
+τ(xij)
+]α ·
+[
+Pvj
+(
+tdep − tvio
+)β]
+∑
+xkl∈E,vp∈V [τ(xkl)]α ·
+[
+Pvp
+(
+tdep − tvio
+)β] (9)
+where Pvp (tdep − tvio) is the probability model mentioned
+above and sp is the constructed path in the map.
+PheromoneUpdate(): The aim of the pheromone value
+updating rule is to increase the pheromone values on solu-
+tion components that have been found in high quality solu-
+tions [23]. In this case, we deﬁne it as follows:
+τ(x
+ij) = (1 − ρ) · τ(xij) +
+∑
+vi∈Sp
+B(vi)
+∑
+vi∈V
+B(vi) (10)
+where ρ ∈ (0,1] is called evaporation rate [23]. It has the func-
+tion of uniformly decreasing all the pheromone values. From
+a practical point of view, pheromone evaporation is needed
+Authorized licensed use limited to: Ocean University of China. Downloaded on September 27,2025 at 14:44:19 UTC from IEEE Xplore.  Restrictions apply. 
+
+--- Page 6 ---
+
+SHAO et al.: TOP: MANAGING CAR PARKING VIOLATIONS EFFICIENTLY USING SENSOR DATA 807
+Algorithm 3 ACO-Based Fine Collection Algorithm With
+Probability Estimation
+Input: a given graph G = (V,E)
+a best solution Sbs =∅
+IniPheromoneModel()
+Probability model η
+Output: The best solution so far Sbs
+1: while Cost(S)< T do
+2: while Iteration < nIteration do
+3: if Vi sE m p t ythen
+4: add a NULL to S
+5: else
+6: for i = 1; i < n; i ++ do
+7: calProbability (Vi)
+8: Constrctred Solution Sp
+9: if B(Sp)< B(Sbs) then
+10: Sbs ← Sp
+11: end if
+12: end for
+13: end if
+14: PheromoneUpdate()
+15: end while
+16: MoveToNextNode()
+17: end while
+to avoid a rapid convergence of the algorithm toward a local
+optimized region.
+The completed algorithm is given in Algorithm 3.
+VI. E VA L UAT I O N
+We evaluate the greedy and ACO-based approaches in
+this section. Using the parking sensor dataset provided by
+Melbourne City Council [ 5]. At the beginning, we present
+some rules and assumptions made in association with this
+dataset, which are summarized as follows.
+1) The violation sensor data is only sent to one ofﬁcer.
+Other parking ofﬁcers are not able to receive them.
+2) The ofﬁcer does not know whether a car has left until
+they arrive at the spot.
+3) All ofﬁcers work from 7 A.M.t o7 P.M. in a day.
+4) We assume a normal walking speed of 70 m/min.
+5) The system updates the parking space states in real-time:
+however, the algorithm calculates the solution only when
+the ofﬁcer is available due to the limited computational
+resources.
+6) We select the nearest public transport stops or sta-
+tions near to each area as the starting point of ofﬁcers
+every day.
+We conduct an experiment involving car parking violations
+in 23 areas for a complete week in the ﬁrst week of September
+2011. Each parking ofﬁcer takes responsibility for issuing
+parking tickets to cars in violation within his zone. We use
+the default setting of the ACO, where α = 1.0, β = 2.0,
+and ρ = 0.3. Although the performance can be boosted with
+parameters tuning, we did not conduct many experiments to
+TABLE I
+ATTRIBUTE LIST FOR PARKING EVENTS
+TABLE II
+OTHER ATTRIBUTES USED IN EXPERIMENTS
+test our model because we aim to propose a general solution
+which can be applied to most cities.
+A. System Implementation
+We implemented and tested the system (including the TOP
+model) in C++. The route information was acquired through
+Web service calls to Google Maps APIs. The code ran on a
+Quad-core laptop running the Windows operating system. We
+did not use any external code or libraries.
+B. Dataset
+1) Parking Dataset From the CBD: As mentioned in
+Section III, the dataset consists of all parking events in the
+CBD’s on-street car parking bays over a year.
+To apply our model to the dataset, we used six attributes
+extracted from the dataset (as shown in Table I), and a list of
+attributes we deﬁned from that dataset (Table II).
+2) Google Maps: Distance is the most important attribute
+that we use to calculate the cost and ﬁnd the solution in our
+model. Since we conducted experiments in real scenarios, it
+was important to measure the distance between two points on
+the map. Therefore, we extracted records that reﬂected accu-
+rate positions and driving distance (the distance calculated on
+the street path using Google Maps) between car parking bays.
+C. Evaluation Methodology
+We propose two criteria to measure the solutions we pro-
+pose. One is the ﬁnes that can be collected, and the other is
+the length of time that ofﬁcers can have a rest between events.
+The main purpose of our solutions is to collect as many ﬁnes
+as possible. Hence, the beneﬁts index is the most important
+criteria, and it is deﬁned in
+Beneﬁt =
+Te∑
+t=Ts
+B(S) (11)
+where Ts is the start time of work in the day, and Te is the
+end of working hours.
+The other important criterion is the rest or break time, which
+is deﬁned in
+Rest =
+Te∑
+t=Ts
+t(S =∅ ). (12)
+Authorized licensed use limited to: Ocean University of China. Downloaded on September 27,2025 at 14:44:19 UTC from IEEE Xplore.  Restrictions apply. 
+
+--- Page 7 ---
+
+808 IEEE INTERNET OF THINGS JOURNAL, VOL. 5, NO. 2, APRIL 2018
+Fig. 5. Left: weekly ﬁne collections in the CBD through three algorithms.
+Right: weekly break/rest time in the CBD through three algorithms.
+S =∅ means that there is no violation during such time period.
+If an area has low violation density on that day, the higher
+performance algorithm is able to help ofﬁcers to spend less
+time on patrolling but have more break or rest time. This
+is because algorithms with higher efﬁciency take less time
+on unproductive path, and ﬁnd the shortest path to reach car
+parking bays in violation.
+D. Performance Results
+We conducted two main experiments to evaluate our mod-
+els and algorithms. In the ﬁrst experiment, we evaluated the
+performance of weekly ﬁne collection. The other experiment
+explores the relationship between the walking speed of parking
+ofﬁcers and the performance of the algorithm. The algorithm
+performed differently in different areas due to large differ-
+ence in the distribution of car parking bays and violations.
+Therefore, we also conducted experiments in each area, and
+show results for some typical areas.
+1) Comparison Studies: In this section, we compare three
+solutions with two proposed criteria for one week.
+The left diagram of Fig. 5 shows the overall weekly ﬁne
+collection results. Compared to the beneﬁts from ﬁne collec-
+tion using the existing patrolling regime, both ACO and greedy
+with probability estimation signiﬁcantly improved the gains in
+beneﬁt. The greedy algorithm and ACO performed similarly in
+general. Compared with the greedy algorithm, ACO performed
+more stably in gaining beneﬁts on the weekdays. The ACO-
+based algorithm performed better one weekends. We analyzed
+the difference between the parking data during the weekdays
+and weekends, and found that the distribution of violations
+on weekends was signiﬁcantly different from the distribution
+on weekdays. The violations on weekdays usually occur at
+speciﬁc times, such as after lunch or after work. We plan to
+explore more temporal information in the future.
+The right diagram of Fig. 5 shows the average weekly break
+time for all areas. Both ACO and greedy outperformed the
+existing patrolling regime; however, the greedy algorithm per-
+formed best in terms of break or rest time. This is because
+the greedy algorithm focuses on local optimization, choosing
+the closer parking nodes, which leads to less time consump-
+tion on the way. For the ACO algorithm, the path computation
+takes account of both the probability of a car leaving the bay,
+and maximizing the ﬁnes that can be collected. ACO covered
+more car parking bays than the greedy algorithm; however, it
+also spent more time on traveling.
+2) Weekly Fine Collection in Main Areas: There are many
+areas in the CBD. We applied three algorithms to all areas, and
+computed the gains in beneﬁts and break time. We observed
+Fig. 6. Weekly beneﬁts and break time in Southbank.
+Fig. 7. Weekly beneﬁts and break time in Hardware.
+Fig. 8. Weekly beneﬁts and break time in Hyatt area.
+that these three algorithms performed differently in different
+areas. We classiﬁed areas into three categories: 1) greedy algo-
+rithm domain; 2) ACO-domain; and 3) areas, where they have
+similar performance (refereed to as balanced area). In each
+category, we present some representative areas to show the
+results of beneﬁt and break time by applying three different
+algorithms.
+Greedy Domain Areas: Fig. 6 illustrates the weekly ben-
+eﬁts and break time in the region Southbank, which has a
+small number of violations. The graph shows that the greedy
+algorithm with probability estimation performed better than
+both ACO and the existing regime. The performance of ACO
+is slightly lower than the greedy algorithm, and much better
+than the existing regime. Most of the greedy domain areas
+show a similar trend. In term of break time, the greedy algo-
+rithm looks more promising. It has an enormous advantage
+in spending less time on navigating to car parking bays in
+violation. Greedy areas occupy around 30% of total areas.
+ACO Domain Areas: Fig. 7 illustrates the weekly beneﬁts
+and break time in the Hardware region. The graph shows that
+the ACO algorithm outperformed others in these areas. ACO
+domain areas occupy around 20% of total areas.
+Balanced Areas: Fig. 8 illustrates the weekly beneﬁts and
+break time in the Hyatt region. ACO and the greedy algorithm
+had similar performance in more than half of the areas. In
+terms of achieving longer break time, the greedy algorithm
+performed much better than the other two algorithms.
+3) Comparison of Different Walking Speed: The walking
+speed of parking ofﬁcers also inﬂuences the beneﬁt and break
+Authorized licensed use limited to: Ocean University of China. Downloaded on September 27,2025 at 14:44:19 UTC from IEEE Xplore.  Restrictions apply. 
+
+--- Page 8 ---
+
+SHAO et al.: TOP: MANAGING CAR PARKING VIOLATIONS EFFICIENTLY USING SENSOR DATA 809
+Fig. 9. Left: beneﬁts in relation to the speed of parking ofﬁcers. Right:
+relationship between break time and speed of parking ofﬁcers.
+time of our ﬁne collection model. With an increasing speed
+of parking ofﬁcers, they are able to cover more nodes during
+a shorter period. Lower speed suggests that more tasks are
+being undertaken, and raises more challenges to the algorithm
+because ofﬁcers need to spend more time on the traveling
+route.
+The left diagram of Fig. 9 shows the result of beneﬁts gained
+with an increasing walking speed. Both ACO and the greedy
+algorithm performed much better than the existing regime at
+any speed. Within 100 m/min, ACO performs better than the
+greedy algorithm.
+The right diagram of Fig. 9 shows the result of longer break
+time with an increasing walking speed. The rest or break time
+is likely to be longer if parking ofﬁcers move faster because
+ofﬁcers spend less time on the route. The greedy-based algo-
+rithm performed the best in this experiment. Both ACO and
+the existing algorithm showed a similar trend with increasing
+walking speed. Interestingly, the break time of ACO and the
+existing regime decreased between 150 and 250 m/min. This
+will be explored in future work.
+In summary, both the greedy algorithm and ACO performed
+much better than the existing regime in increasing beneﬁts and
+reducing time wasted navigating to destinations. They both
+performed better than the original algorithm, which suggests
+that our model and proposed solutions work well for the TOP.
+E. Discussion
+According to the experimental results, we draw two conclu-
+sions. First, both the ACO-based algorithm and greedy-based
+algorithm can be used in real application for improving ﬁnes
+collection. The ACO-based algorithm can be applied on week-
+ends and greedy-based algorithm can be used in the weekdays.
+Second, if we take break time into account, the greedy-based
+algorithm performs better; that is, it provides parking ofﬁcers
+with lower workloads.
+VII. L
+IMITATIONS AND FUTURE WORK
+In this section, we discuss some limitations of the cur-
+rent model and algorithm, along with our ongoing work and
+potential future directions.
+First, the existing parking management system deployed
+by Melbourne City Council still depends on parking ofﬁcers
+physically issuing infringement notices x though thousands
+of in-ground sensor have been installed. It is recommended
+that to an automatic system be designed to issue electronic
+infringements using these sensor data. Also, the algorithm
+design in this paper is based on predeﬁned areas that are set by
+Melbourne City Council. We believe that there is a better way
+to segment the CBD into new areas for more efﬁcient parking
+management. We plan to apply clustering methods based on
+violations, and geographic areas. We also plan to design more
+efﬁcient algorithms to solve the TOP.
+Second, the current design is based on the assumption that
+only one ofﬁcer knows that a violation occurs nearby. This
+assumption is a result of one of the limitations of the existing
+parking system deployed by Melbourne City Council, which is
+a lack of communication between parking ofﬁcers. In this case,
+although the proposed algorithms work best for one ofﬁcer, it
+may not achieve the best overall result. In the future, we plan
+to study multiple ofﬁcers collaborating to solve this problem,
+aiming to hire fewer ofﬁcers for saving tax payers money.
+Finally, people may be concerned about the fairness issue
+in the parking management system (i.e., whether drivers with
+a parking violation for a longer period should receive a
+greater penalty). The current design of our algorithms does
+not distinguish between drivers with longer-period violation
+or shorter-period violation. Instead, the system offers drivers
+ﬁve minutes grace period (i.e., if they leave within ﬁve min-
+utes, the system does not consider they are in violation). In
+the future, we may look into this fairness issue.
+VIII. C
+ONCLUSION
+In this paper, we propose an accurate and efﬁcient model for
+the TOP and two innovative solutions, a greedy algorithm and
+an ACO algorithm, to allocate resources for managing parking
+areas and collecting ﬁnes. They both take advantage of heuris-
+tic knowledge to improve the efﬁciency of parking ofﬁcers in
+performing patrolling tasks. To verify our model and solutions,
+we build a system that implements our model and solutions
+using a real-world parking sensor dataset from on-street park-
+ing bays provided by the Melbourne City Council. We also
+propose two meaningful criteria to measure and evaluate the
+performance of the proposed TOP solutions. In the future, we
+plan to apply clustering methods based on violations and geo-
+graphic areas, and design more efﬁcient algorithms to solve
+the multiple TOP. Spatio-temporal clustering methods based
+on the knowledge can solve the regional division problem.
+R
+EFERENCES
+[1] M. Handte, S. Foell, S. Wagner, G. Kortuem, and P. J. Marrón, “An
+Internet-of-Things enabled connected navigation system for urban bus
+riders,” IEEE Internet Things J. , vol. 3, no. 5, pp. 735–744, Oct. 2016.
+[2] I. Samaras et al. , “Kathodigos-a novel smart parking system based on
+wireless sensor network,” in Intelligent Transportation Systems ,v o l .1 .
+Washington, DC, USA: Transp. Res. Board, 2013, pp. 140–145.
+[3] D. Tacconi, D. Miorandi, I. Carreras, F. Chiti, and R. Fantacci, “Using
+wireless sensor networks to support intelligent transportation systems,”
+Ad Hoc Netw. , vol. 8, no. 5, pp. 462–473, 2010.
+[4] M. Dorigo, M. Birattari, and T. Stutzle, “Ant colony optimization,” IEEE
+Comput. Intell. Mag. , vol. 1, no. 4, pp. 28–39, Nov. 2006.
+[5] Parking Bay Arrivals and Departures 2011 . Accessed: Jul. 21,
+2017. [Online]. Available: https://data.melbourne.vic.gov.au/Transport-
+Movement/Parking-bay-arrivals-and-departures-2011/8nfq-mtcn
+[6] G. Babin, S. Deneault, and G. Laporte, “Improvements to the or-opt
+heuristic for the symmetric travelling salesman problem,” J. Oper. Res.
+Soc., vol. 58, no. 3, pp. 402–407, 2007.
+[7] L. M. Adleman, “Molecular computation of solutions to combinato-
+rial problems,” Science, vol. 266, no. 11, pp. 1021–1024, Nov. 1994.
+[Online]. Available: http://dl.acm.org/citation.cfm?id=189441.189442
+Authorized licensed use limited to: Ocean University of China. Downloaded on September 27,2025 at 14:44:19 UTC from IEEE Xplore.  Restrictions apply. 
+
+--- Page 9 ---
+
+810 IEEE INTERNET OF THINGS JOURNAL, VOL. 5, NO. 2, APRIL 2018
+[8] D. S. Johnson and L. A. McGeoch, “The traveling salesman problem:
+A case study in local optimization,” in Local Search in Combinatorial
+Optimization, vol. 1. New York, NY , USA: Wiley, 1997, pp. 215–310.
+[9] C. Chekuri and S. Khanna, “A polynomial time approximation scheme
+for the multiple knapsack problem,” SIAM J. Comput. , vol. 35, no. 3,
+pp. 713–728, 2005.
+[10] M. R. Bonyadi, Z. Michalewicz, and L. Barone, “The travelling thief
+problem: The ﬁrst step in the transition from theoretical problems to
+realistic problems,” in Proc. IEEE Congr. Evol. Comput. (CEC), Cancún,
+Mexico, 2013, pp. 1037–1044.
+[11] H. Hu, Z. Ma, and Y . Wang, “Optimization of spatial, temporal and
+amplitude resolution for rate-constrained video coding and scalable
+video adaptation,” in Proc. 19th IEEE Int. Conf. Image Process. (ICIP) ,
+Orlando, FL, USA, 2012, pp. 717–720.
+[12] W. Shao, F. D. Salim, A. Song, and A. Bouguettaya, “Clustering big
+spatiotemporal-interval data,” IEEE Trans. Big Data , vol. 2, no. 3,
+pp. 190–203, Sep. 2016.
+[13] F. C. Anderson and M. G. Pandy, “Dynamic optimization of human
+walking,” J. Biomech. Eng. , vol. 123, no. 5, pp. 381–390, 2001.
+[14] J. K. Lenstra and A. Kan, “Complexity of vehicle routing and scheduling
+problems,” Networks, vol. 11, no. 2, pp. 221–227, 1981.
+[15] B. Selman, H. J. Levesque, and D. G. Mitchell, “A new method for
+solving hard satisﬁability problems,” in Proc. AAAI, vol. 92. San Jose,
+CA, USA, 1992, pp. 440–446.
+[16] (2014). On-Street Parking in the City . [Online]. Available:
+http://www.melbourne.vic.gov.au/parking-and-transport/parking/Pages/
+parking.aspx
+[17] T. H. Cormen, C. E. Leiserson, R. L. Rivest, and C. Stein, Introduction
+to Algorithms, vol. 2. Cambridge, MA, USA: MIT Press, 2001.
+[18] A. Vince, “A framework for the greedy algorithm,” Discrete Appl. Math.,
+vol. 121, nos. 1–3, pp. 247–260, 2002.
+[19] J. Kennedy, “Particle swarm optimization,” in Encyclopedia of Machine
+Learning, C. Sammut and G. I. Webb, Eds. Boston, MA, USA: Springer,
+2010, pp. 760–766, doi: 10.1007/978-0-387-30164-8_630.
+[20] S.-I. Amari, “Natural gradient works efﬁciently in learning,” Neural
+Comput., vol. 10, no. 2, pp. 251–276, 1998.
+[21] M. Dorigo and L. M. Gambardella, “Ant colony system: A cooperative
+learning approach to the traveling salesman problem,” IEEE Trans. Evol.
+Comput., vol. 1, no. 1, pp. 53–66, Apr. 1997.
+[22] H. Neyoy, O. Castillo, and J. Soria, “Dynamic fuzzy logic parame-
+ter tuning for ACO and its application in TSP problems,” in Recent
+Advances on Hybrid Intelligent Systems , O. Castillo, P. Melin, and
+J. Kacprzyk, Eds. Berlin, Germany: Springer, 2013, pp. 259–271,
+doi: 10.1007/978-3-642-33021-6_21
+[23] M. Dorigo and C. Blum, “Ant colony optimization theory: A survey,”
+Theor. Comput. Sci., vol. 344, nos. 2–3, pp. 243–278, 2005.
+Wei Shao received the B.Eng. degree in soft-
+ware engineering from Xidian University, Xi’an,
+China, and the Master of Science degree from the
+University of Hong Kong, Hong Kong. He is cur-
+rently pursuing the Ph.D. degree at RMIT University,
+Melbourne, VIC, Australia.
+His current interest research include data min-
+ing, spatio-temporal data analysis, and device-free
+activity recognition.
+Flora D. Salim received the Ph.D. degree in com-
+puter science from Monash University, Melbourne,
+VIC, Australia, in 2009.
+She is a Senior Lecturer with the Computer
+Science and IT Department, School of Science,
+RMIT University, Melbourne. She was a Research
+Fellow with the RMIT Spatial Information
+Architecture Laboratory, and an Honor Research
+Fellow and an Associate Lecturer with the Faculty
+of Information Technology, Monash University.
+Her research interests area mobile data mining,
+context-aware computing, activity and behavior recognition, and context and
+semantic learning.
+Tao Gu received the B.Eng. degree in automatic
+control from the Huazhong University of Science
+and Technology, Wuhan, China, in 1990, the M.S.
+degree in electrical and electronic engineering from
+Nanyang Technological University, Singapore, in
+2001, and the Ph.D. degree in computer science from
+the National University of Singapore, Singapore, in
+2005.
+He is currently an Associate Professor with
+the School of Computer Science and Information
+Technology, RMIT University, Melbourne, VIC,
+Australia. He is an Assistant Professor with the Department of Mathematics
+and Computer Science, University of Southern Denmark, Odense, Denmark.
+Ngoc-Thanh Dinh received the master’s degree
+from Soongsil University, Seoul, South Korea,
+where he is currently pursuing the Ph.D. degree
+at the Graduate School of Electronic and
+Telecommunication.
+He was a Ph.D. candidate of research with
+the School of Computer Science and IT, RMIT
+University, Melbourne, VIC, Australia. His current
+research interests include Internet of Things and
+cloud, data analytics, machine learning, and mobility
+and next-generation networks (5G, ICN, DTN).
+Jeffrey Chan received the Ph.D. degree in com-
+puter science from the University of Melbourne,
+Melbourne, VIC, Australia.
+He is a Lecturer with the School of Science
+(Computer Science), RMIT University, Melbourne.
+His current research interests include machine learn-
+ing, graph and social network analysis, social com-
+puting, and novel applications of optimization and
+machine learning.
+Authorized licensed use limited to: Ocean University of China. Downloaded on September 27,2025 at 14:44:19 UTC from IEEE Xplore.  Restrictions apply. 

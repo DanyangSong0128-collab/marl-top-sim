@@ -1,0 +1,36 @@
+# Multi-Agent RL TOP Simulator Configuration
+
+# Environment Parameters
+K: 2                    # Number of officers (agents)
+rows: 3                 # Number of rows in grid
+cols: 3                 # Number of columns in grid
+speed_m_per_min: 70.0   # Travel speed in meters per minute
+horizon_min: 30         # Episode horizon in minutes
+window_min: 5           # Time window size in minutes
+delta_conflict_min: 1.0 # Minimum time difference to avoid conflict
+
+# Reward weights
+reward_weights:
+  tickets: 1.0          # Weight for ticket collection reward
+  distance: -0.1        # Weight for distance penalty
+  conflict: -0.5        # Weight for conflict penalty
+  fairness: -0.2       # Weight for fairness adjustment
+
+# Poisson process parameters
+poisson:
+  lam_per_min: 0.1     # Poisson arrival rate per minute
+  life_exp_mean: 10.0   # Mean lifetime for violations in minutes
+
+# Logging Parameters (if needed for eval)
+logging:
+  wandb:
+    project: "marl-top"
+    entity: null
+    tags: ["top", "multi-agent", "rl"]
+  
+  csv:
+    output_dir: "results"
+    filename: "summary.csv"
+
+# Random Seed
+seed: 42

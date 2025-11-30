@@ -1,0 +1,25 @@
+seed: 42
+
+env:
+  rows: 20
+  cols: 20
+  n_agents: 2
+  horizon_min: 120
+  speed_m_per_min: 400.0  # Electric vehicle speed: ~24 km/h (normal urban road speed)
+  # Scaled violation rate for 20x20 map (400 nodes)
+  # Reduced violation rate for testing
+  lam_per_min: 2.0  # Reduced violation rate: from 4.5 to 2.0
+  # Paper mentions most violations last 5-60 minutes, mean around 20-30
+  life_exp_mean: 25.0  # Mean lifetime in minutes
+  probability_kappa: 25.0
+  window_min: 5
+
+policy:
+  name: greedy
+
+logging:
+  use_wandb: true              # if false, only local CSV
+  wb_entity: danyang-mia-song-heriot-watt-university
+  wb_project: marl-top-sim     # create if missing
+  wb_run_name: greedy-low-violation-rate     # timestamp can be appended in code
+  out_dir: outputs/greedy_low_violation

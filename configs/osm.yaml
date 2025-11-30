@@ -1,0 +1,46 @@
+# OSM-based TOP Environment Configuration
+
+# Map configuration
+map:
+  type: osm  # Use OpenStreetMap instead of grid
+  # Option 1: Use bounding box (south, west, north, east)
+  bbox:
+    - -37.8200  # South
+    - 144.9500  # West
+    - -37.8100  # North
+    - 144.9600  # East (Melbourne CBD small area)
+  # Option 2: Use city name + radius (alternative to bbox)
+  # city: "Melbourne, Australia"
+  # radius: 1000  # meters
+  cache_dir: "outputs/graphs"  # Directory for caching OSM graphs
+  poi: null  # Optional: list of (lat, lon) tuples for POI-based violation placement
+
+# Environment Parameters
+K: 2                    # Number of officers
+horizon_min: 60         # Episode length (minutes)
+window_min: 5           # Time window size (minutes)
+delta_conflict_min: 1.0 # Conflict detection threshold
+
+# Note: rows/cols/speed_m_per_min not used for OSM maps
+# (speed comes from OSM maxspeed tags or defaults)
+
+# Reward weights
+reward_weights:
+  tickets: 1.0
+  distance: -0.1
+  conflict: -0.5
+  fairness: -0.2
+
+# Poisson violation generation
+poisson:
+  lam_per_min: 0.1      # Arrival rate (may need adjustment for larger areas)
+  life_exp_mean: 10.0   # Mean lifetime (minutes)
+
+# Logging
+logging:
+  csv:
+    output_dir: "outputs"
+    filename: "summary.csv"
+
+seed: 42
+

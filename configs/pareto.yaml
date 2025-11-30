@@ -1,0 +1,40 @@
+# Pareto Front Analysis Configuration
+
+# Column names in CSV that represent objectives
+# These columns will be extracted from the input CSV files
+columns:
+  - reward_tickets
+  - reward_fairness
+  - reward_distance  # Note: negative values (penalties) are handled below
+
+# Reference point (nadir point) for hypervolume computation
+# Should be worse than all points in all objectives
+# For maximization: use minimum values (or worse)
+# For minimization: use maximum values (or worse)
+ref_point:
+  - -10.0  # Minimum tickets (worse case)
+  - -5.0   # Minimum fairness
+  - -200.0 # Maximum distance penalty (worst case)
+
+# Whether to maximize or minimize objectives
+# If false, objectives will be flipped for analysis
+maximize: true
+
+# Input CSV files pattern (glob)
+input_pattern: "outputs/metrics/*.csv"
+
+# Labels for plot axes (optional, defaults to column names)
+labels:
+  - "Tickets Collected"
+  - "Fairness"
+  - "Distance Penalty"
+
+# Output directory
+out_dir: "outputs/pareto"
+
+# Notes:
+# - For distance/cost objectives that are penalties (negative values),
+#   set maximize=true and use negative ref_point values
+# - CSV files should contain the columns listed above
+# - Multiple CSV files can be analyzed together
+

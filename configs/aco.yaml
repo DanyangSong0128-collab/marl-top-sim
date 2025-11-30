@@ -1,0 +1,47 @@
+# ACO Baseline Configuration
+
+env:
+  K: 2
+  rows: 20
+  cols: 20
+  speed_m_per_min: 70.0
+  horizon_min: 120  # Updated to match greedy config for fair comparison
+  window_min: 5
+  delta_conflict_min: 1.0
+  reward_weights:
+    tickets: 1.0
+    distance: -0.1
+    conflict: -0.5
+    fairness: -0.2
+  poisson:
+    lam_per_min: 0.4  # Updated to match greedy config (higher rate for dynamic environment)
+    life_exp_mean: 25.0  # Updated to match greedy config (matches paper observations)
+  probability_kappa: 25.0
+
+# ACO parameters
+aco:
+  alpha: 1.0          # Pheromone weight exponent
+  beta: 2.0           # Heuristic visibility weight exponent
+  rho: 0.1            # Evaporation rate
+  Q: 100.0            # Pheromone deposit amount
+  iters_per_step: 30  # ACO iterations per environment step (increased from 20 for better stability)
+  num_ants: 20        # Number of ants per iteration (increased from 10 for better exploration)
+  horizon_H: 20       # Planning horizon (minutes)
+  candidate_k: 10     # Top-K candidate violations to consider
+  # W&B configuration
+  wb_project: marl-top-sim
+  wb_entity: danyang-mia-song-heriot-watt-university
+  wb_run_name: aco-optimized
+
+# Evaluation parameters
+evaluation:
+  episodes: 50  # Increased from 10 to 50 for better stability assessment
+  max_steps: 500
+
+# Output
+out_dir: outputs/aco
+seed: 42
+
+# Logging  
+use_wandb: true
+

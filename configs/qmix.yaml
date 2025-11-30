@@ -1,0 +1,53 @@
+# QMIX Training Configuration
+
+env:
+  K: 2
+  rows: 6
+  cols: 6
+  speed_m_per_min: 70.0
+  horizon_min: 60
+  window_min: 5
+  delta_conflict_min: 1.0
+  reward_weights:
+    tickets: 1.0
+    distance: -0.1
+    conflict: -0.5
+    fairness: -0.2
+  poisson:
+    lam_per_min: 0.1
+    life_exp_mean: 10.0
+
+# Training parameters
+train_steps: 50000
+batch_size: 32
+buffer_size: 10000
+update_every: 4
+eval_every: 1000
+checkpoint_every: 5000
+
+# Network parameters
+hidden_dim: 128
+mixing_hidden_dim: 64
+lr: 1e-3
+gamma: 0.99
+tau: 0.01  # Soft update coefficient
+
+# Exploration
+epsilon_start: 1.0
+epsilon_end: 0.05
+epsilon_decay: 20000
+
+# Observation encoding
+top_k: 6
+
+# Output
+out_dir: outputs/qmix
+seed: 42
+
+# Logging
+use_wandb: false
+wb_project: marl-top
+wb_run_name: qmix-train
+
+device: cuda  # or 'cpu'
+

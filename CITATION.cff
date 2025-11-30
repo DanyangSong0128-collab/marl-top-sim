@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "MA-RL TOP Simulator: Multi-Agent Reinforcement Learning for the Traveling Officer Problem"
+version: 0.1.0
+date-released: 2024-10-28
+repository-code: "https://github.com/example/marl-top-sim"
+license: MIT
+keywords:
+  - multi-agent reinforcement learning
+  - traveling officer problem
+  - vehicle routing
+  - coordination
+  - fairness
+  - multi-objective optimization
+authors:
+  - family-names: "MARL TOP Team"
+    given-names: ""
+preferred-citation:
+  type: software
+  authors:
+    - family-names: "MARL TOP Team"
+      given-names: ""
+  title: "MA-RL TOP Simulator: Multi-Agent Reinforcement Learning for the Traveling Officer Problem"
+  version: 0.1.0
+  year: 2024
+  url: "https://github.com/example/marl-top-sim"
+
